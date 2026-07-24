@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>NOC PD Trace | Kazakhtelecom</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        margin: 0;
+    }
+    header {
+        padding: 15px;
+        background: #020617;
+        border-bottom: 1px solid #1e293b;
+        text-align: center;
+        font-weight: bold;
+    }
+    .container {
+        display: flex;
+        height: calc(100vh - 60px);
+    }
+    .left, .right {
+        padding: 15px;
+        overflow-y: auto;
+    }
+    .left {
+        width: 35%;
+        border-right: 1px solid #1e293b;
+    }
+    .right {
+        width: 65%;
+    }
+    input {
+        width: 100%;
+        margin: 5px 0;
+        padding: 6px;
+        background: #020617;
+        border: 1px solid #334155;
+        color: #fff;
+    }
+    button {
+        margin-top: 10px;
+        padding: 8px;
+        width: 100%;
+        background: #2563eb;
+        border: none;
+        color: white;
+        cursor: pointer;
+    }
+    .node {
+        padding: 10px;
+        margin: 10px 0;
+        border: 1px solid #334155;
+        border-radius: 6px;
+        background: #020617;
+    }
+    canvas {
+        background: #020617;
+        border: 1px solid #1e293b;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    NOC PD TRACE SYSTEM | Kazakhtelecom
+</header>
+
+<div class="container">
+
+    <div class="left">
+        <h3>Добавить элемент трассы</h3>
+
+        <input id="hostname" placeholder="Hostname (например: KZ-AST-AGG-01)">
+        <input id="type" placeholder="Тип (Core / Agg / Access)">
+        <input id="port_in" placeholder="Входящий порт (например: Gi0/0/1)">
+        <input id="port_out" placeholder="Исходящий порт (например: Gi0/0/2)">
+
+        <button onclick="addNode()">Добавить</button>
+
+        <h3>Трасса</h3>
+        <div id="list"></div>
+    </div>
+
+    <div class="right">
+        <canvas id="canvas" width="900" height="500"></canvas>
+    </div>
+
+</div>
+
+<script>
+let nodes = [];
+
+function addNode() {
+    const hostname = document.getElementById("hostname").value;
+    const type = document.getElementById("type").value;
+    const port_in = document.getElementById("port_in").value;
+    const port_out = document.getElementById("port_out").value;
+
+    nodes.push({ hostname, type, port_in, port_out });
+
+    renderList();
+    draw();
+}
+
+function renderList() {
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+
+    nodes.forEach((n, i) => {
+        const div = document.createElement("div");
+        div.className = "node";
+
+        div.innerHTML = `
+            <b>${n.hostname}</b><br>
+            Тип: ${n.type}<br>
+            IN: <input value="${n.port_in}" onchange="update(${i}, 'port_in', this.value)">
+            OUT: <input value="${n.port_out}" onchange="update(${i}, 'port_out', this.value)">
+            <button onclick="removeNode(${i})">Удалить</button>
+        `;
+        list.appendChild(div);
+    });
+}
+
+function update(index, field, value) {
+    nodes[index][field] = value;
+    draw();
+}
+
+function removeNode(index) {
+    nodes.splice(index, 1);
+    renderList();
+    draw();
+}
+
+function draw() {
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let x = 50;
+    let y = 200;
+
+    nodes.forEach((n, i) => {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.strokeRect(x, y, 160, 80);
+
+        ctx.fillStyle = "#fff";
+        ctx.fillText(n.hostname, x + 10, y + 20);
+        ctx.fillText(n.type, x + 10, y + 35);
+        ctx.fillText("IN: " + n.port_in, x + 10, y + 50);
+        ctx.fillText("OUT: " + n.port_out, x + 10, y + 65);
+
+        if (i > 0) {
+            ctx.beginPath();
+            ctx.moveTo(x - 40, y + 40);
+            ctx.lineTo(x, y + 40);
+            ctx.stroke();
+        }
+
+        x += 200;
+    });
+}
+</script>
+
+</body>
+</html>
